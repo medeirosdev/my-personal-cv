@@ -4,8 +4,15 @@
     en: {
       title: 'Guilherme de Medeiros Ellena — Resume',
       description: 'Resume of Guilherme de Medeiros Ellena — Software Developer & Undergraduate Researcher.',
+      nav_profile: 'Profile',
       nav_resume: 'Resume',
       nav_schedule: 'Schedule',
+      profile_panel_title: 'Profile',
+      profile_tabs_aria: 'Profile sections',
+      profile_hint_html: 'Summary of my LinkedIn profile. <a href="https://www.linkedin.com/in/guilhermeellena" target="_blank" rel="noopener">See it on LinkedIn</a> for credential links and endorsements.',
+      present: 'Present',
+      credential: 'Credential ID',
+      score: 'Score',
       nav_download: 'Download PDF',
       eyebrow: 'Software Developer & Undergraduate Researcher',
       hero_lead: 'Researcher and developer with experience in scientific instrumentation, computer vision, machine learning, and fullstack development. Undergraduate student in Applied and Computational Mathematics at UNICAMP, with active research at CNPEM/LNLS and as a collaborating researcher at Recod.ai.',
@@ -28,8 +35,15 @@
     pt: {
       title: 'Guilherme de Medeiros Ellena — Currículo',
       description: 'Currículo de Guilherme de Medeiros Ellena — Desenvolvedor de Software & Pesquisador de Graduação.',
+      nav_profile: 'Perfil',
       nav_resume: 'Currículo',
       nav_schedule: 'Agenda',
+      profile_panel_title: 'Perfil',
+      profile_tabs_aria: 'Seções do perfil',
+      profile_hint_html: 'Resumo do meu perfil no LinkedIn. <a href="https://www.linkedin.com/in/guilhermeellena" target="_blank" rel="noopener">Veja no LinkedIn</a> os links das credenciais e as recomendações.',
+      present: 'Atual',
+      credential: 'Código da credencial',
+      score: 'Nota',
       nav_download: 'Baixar PDF',
       eyebrow: 'Desenvolvedor de Software & Pesquisador de Graduação',
       hero_lead: 'Pesquisador e desenvolvedor com experiência em instrumentação científica, visão computacional, machine learning e desenvolvimento fullstack. Graduando em Matemática Aplicada e Computacional na UNICAMP, com pesquisa ativa no CNPEM/LNLS e como pesquisador colaborador no Recod.ai.',
@@ -105,6 +119,7 @@
 
     if (typeof window.renderSchedule === 'function') window.renderSchedule(t.schedule_days, t.margin_line, t.schedule_empty, t.margin_short);
     if (typeof window.renderUpcoming === 'function') window.renderUpcoming(lang, t.upcoming_title);
+    if (typeof window.renderProfile === 'function') window.renderProfile(lang, t);
 
     try { localStorage.setItem('cv-lang', lang); } catch (e) { /* storage unavailable */ }
   }
@@ -417,6 +432,211 @@
       ul.appendChild(li);
     });
     box.appendChild(ul);
+  };
+})();
+
+// ---------- Profile tabs (LinkedIn content from profile-data.js) ----------
+(function () {
+  const tabsEl = document.getElementById('profile-tabs');
+  const bodyEl = document.getElementById('profile-body');
+  if (!tabsEl || !bodyEl) return;
+
+  const tabs = Array.isArray(window.PROFILE_TABS) ? window.PROFILE_TABS : [];
+  if (!tabs.length) return;
+
+  let lang = 'en';
+  let t = {};
+  let activeId = tabs[0].id;
+  try {
+    const stored = localStorage.getItem('cv-profile-tab');
+    if (stored && tabs.some((tab) => tab.id === stored)) activeId = stored;
+  } catch (e) { /* storage unavailable */ }
+
+  // A text field is either a plain string or { en, pt }.
+  function tr(v) {
+    if (v == null) return '';
+    if (typeof v === 'string') return v;
+    return v[lang] != null ? v[lang] : (v.en != null ? v.en : '');
+  }
+
+  // 'YYYY', 'YYYY-MM' or 'YYYY-MM-DD' -> localized short date.
+  function fmtDate(s) {
+    if (!s) return '';
+    const parts = String(s).split('-').map(Number);
+    if (parts.length === 1) return String(parts[0]);
+    const d = new Date(parts[0], parts[1] - 1, parts[2] || 1);
+    if (isNaN(d.getTime())) return String(s);
+    const opts = parts.length === 3
+      ? { day: 'numeric', month: 'short', year: 'numeric' }
+      : { month: 'short', year: 'numeric' };
+    return d.toLocaleDateString(lang === 'pt' ? 'pt-BR' : 'en-US', opts);
+  }
+
+  function fmtRange(start, end) {
+    if (!start) return '';
+    const a = fmtDate(start);
+    if (!end) return a;
+    const b = end === 'present' ? (t.present || 'Present') : fmtDate(end);
+    return a === b ? a : `${a} – ${b}`;
+  }
+
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null && text !== '') node.textContent = text;
+    return node;
+  }
+
+  function tagsNode(tags) {
+    if (!Array.isArray(tags) || !tags.length) return null;
+    const ul = el('ul', 'pf-tags');
+    tags.forEach((tag) => ul.appendChild(el('li', 'pf-tag', tr(tag))));
+    return ul;
+  }
+
+  function linksNode(links) {
+    if (!Array.isArray(links)) return null;
+    const safe = links.filter((l) => l && /^https?:\/\//.test(l.url || ''));
+    if (!safe.length) return null;
+    const wrap = el('div', 'pf-links');
+    safe.forEach((l) => {
+      const a = el('a', null, `${tr(l.label) || l.url} ↗`);
+      a.href = l.url;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      wrap.appendChild(a);
+    });
+    return wrap;
+  }
+
+  function itemNode(item) {
+    const card = el('article', 'pf-item');
+
+    const head = el('div', 'pf-head');
+    const titles = el('div', 'pf-titles');
+    titles.appendChild(el('h3', 'pf-title', tr(item.title)));
+    if (item.org) titles.appendChild(el('p', 'pf-org', tr(item.org)));
+    head.appendChild(titles);
+    const when = item.date ? fmtDate(item.date) : fmtRange(item.start, item.end);
+    if (when) head.appendChild(el('span', 'pf-date', when));
+    card.appendChild(head);
+
+    const metaParts = [];
+    if (item.location) metaParts.push(el('span', null, tr(item.location)));
+    if (item.score) metaParts.push(el('span', null, `${t.score || 'Score'}: ${tr(item.score)}`));
+    if (item.credential) {
+      const c = el('span', 'pf-credential', `${t.credential || 'Credential ID'}: ${item.credential}`);
+      metaParts.push(c);
+    }
+    if (metaParts.length) {
+      const meta = el('p', 'pf-meta');
+      metaParts.forEach((p) => meta.appendChild(p));
+      card.appendChild(meta);
+    }
+
+    if (item.badge) card.appendChild(el('span', 'pf-badge', tr(item.badge)));
+    if (item.text) card.appendChild(el('p', 'pf-text', tr(item.text)));
+
+    if (Array.isArray(item.roles) && item.roles.length) {
+      const ul = el('ul', 'pf-roles');
+      item.roles.forEach((role) => {
+        const li = el('li', 'pf-role');
+        const rh = el('div', 'pf-role-head');
+        rh.appendChild(el('h4', 'pf-role-title', tr(role.title)));
+        const rw = fmtRange(role.start, role.end);
+        if (rw) rh.appendChild(el('span', 'pf-date', rw));
+        li.appendChild(rh);
+        if (role.text) li.appendChild(el('p', 'pf-text', tr(role.text)));
+        const rt = tagsNode(role.tags);
+        if (rt) li.appendChild(rt);
+        const rl = linksNode(role.links);
+        if (rl) li.appendChild(rl);
+        ul.appendChild(li);
+      });
+      card.appendChild(ul);
+    }
+
+    const tg = tagsNode(item.tags);
+    if (tg) card.appendChild(tg);
+    const ln = linksNode(item.links);
+    if (ln) card.appendChild(ln);
+
+    return card;
+  }
+
+  function countItems(tab) {
+    return (tab.groups || []).reduce((n, g) => n + ((g.items || []).length), 0);
+  }
+
+  function renderTabs() {
+    tabsEl.innerHTML = '';
+    tabsEl.setAttribute('aria-label', t.profile_tabs_aria || 'Profile sections');
+    tabs.forEach((tab) => {
+      const selected = tab.id === activeId;
+      const btn = el('button', 'pf-tab');
+      btn.type = 'button';
+      btn.id = `pf-tab-${tab.id}`;
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', String(selected));
+      btn.setAttribute('aria-controls', 'profile-body');
+      btn.tabIndex = selected ? 0 : -1;
+      btn.dataset.tab = tab.id;
+      btn.appendChild(el('span', null, tr(tab.label)));
+      btn.appendChild(el('span', 'pf-tab-count', String(countItems(tab))));
+      btn.addEventListener('click', () => select(tab.id, false));
+      tabsEl.appendChild(btn);
+    });
+  }
+
+  function renderBody() {
+    const tab = tabs.find((x) => x.id === activeId) || tabs[0];
+    bodyEl.innerHTML = '';
+    bodyEl.setAttribute('aria-labelledby', `pf-tab-${tab.id}`);
+    const frag = document.createDocumentFragment();
+    (tab.groups || []).forEach((group) => {
+      const section = el('div', 'pf-group');
+      if (group.heading) section.appendChild(el('h3', 'pf-group-heading', tr(group.heading)));
+      const list = el('div', group.layout === 'grid' ? 'pf-grid' : 'pf-list');
+      (group.items || []).forEach((item) => list.appendChild(itemNode(item)));
+      section.appendChild(list);
+      frag.appendChild(section);
+    });
+    bodyEl.appendChild(frag);
+  }
+
+  function select(id, focus) {
+    activeId = id;
+    try { localStorage.setItem('cv-profile-tab', id); } catch (e) { /* storage unavailable */ }
+    tabsEl.querySelectorAll('.pf-tab').forEach((btn) => {
+      const on = btn.dataset.tab === id;
+      btn.setAttribute('aria-selected', String(on));
+      btn.tabIndex = on ? 0 : -1;
+      if (on) {
+        if (focus) btn.focus();
+        // keep the active tab visible in the horizontally scrolling bar (no vertical page jump)
+        tabsEl.scrollTo({ left: btn.offsetLeft - tabsEl.clientWidth / 2 + btn.offsetWidth / 2, behavior: 'smooth' });
+      }
+    });
+    renderBody();
+  }
+
+  tabsEl.addEventListener('keydown', (e) => {
+    const idx = tabs.findIndex((x) => x.id === activeId);
+    let next = null;
+    if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = tabs.length - 1;
+    if (next == null) return;
+    e.preventDefault();
+    select(tabs[next].id, true);
+  });
+
+  window.renderProfile = function (newLang, translations) {
+    lang = newLang === 'pt' ? 'pt' : 'en';
+    t = translations || {};
+    renderTabs();
+    renderBody();
   };
 })();
 

@@ -20,6 +20,14 @@ Os compromissos fixos ficam no arquivo `schedule-data.js` (não no HTML). Edite 
 seguindo os comentários do próprio arquivo (dia, hora de início/fim em formato 24h, texto e cor), depois
 commit e push normalmente. A grade (segunda a domingo, 06h-00h) é montada automaticamente pelo `script.js`.
 
+## Como editar as abas do perfil (LinkedIn)
+
+O conteúdo das abas Experiência, Formação, Projetos, Publicações, Prêmios, Certificações, Voluntariado e
+Provas fica em `profile-data.js`, na lista `PROFILE_TABS`. Cada texto pode ser uma string simples ou
+`{ en: '...', pt: '...' }` para trocar com o botão de idioma. Datas no formato `'YYYY-MM'` (use
+`end: 'present'` para algo em andamento) — o site formata conforme o idioma. Os campos disponíveis estão
+documentados no topo do arquivo.
+
 ## Configuração inicial do GitHub Pages (uma única vez)
 
 No repositório, em **Settings → Pages → Build and deployment → Source**, selecione **GitHub Actions**.

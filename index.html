@@ -26,6 +26,7 @@
 <header class="topbar">
   <a href="#top" class="brand">GM</a>
   <nav class="topnav">
+    <a href="#profile" data-i18n="nav_profile">Profile</a>
     <a href="#cv" data-i18n="nav_resume">Resume</a>
     <a href="#schedule" class="nav-schedule" data-i18n="nav_schedule">Schedule</a>
     <a href="https://github.com/medeirosdev" target="_blank" rel="noopener">GitHub</a>
@@ -80,6 +81,23 @@
     </div>
   </section>
 
+  <section class="profile-section" id="profile">
+    <div class="cv-panel profile-panel">
+      <div class="cv-panel-bar">
+        <div class="cv-panel-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span data-i18n="profile_panel_title">Profile</span>
+        </div>
+        <a href="https://www.linkedin.com/in/guilhermeellena" target="_blank" rel="noopener" class="cv-panel-download" aria-label="LinkedIn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.36V9h3.41v1.56h.05c.47-.9 1.63-1.85 3.36-1.85 3.6 0 4.27 2.37 4.27 5.45v6.29zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.11 20.45H3.55V9h3.56v11.45z"/></svg>
+        </a>
+      </div>
+      <div class="profile-tabs" id="profile-tabs" role="tablist" aria-label="Profile sections"></div>
+      <div class="profile-body" id="profile-body" role="tabpanel" tabindex="0"></div>
+    </div>
+    <p class="cv-hint" data-i18n-html="profile_hint">Summary of my LinkedIn profile. <a href="https://www.linkedin.com/in/guilhermeellena" target="_blank" rel="noopener">See it on LinkedIn</a> for credential links and endorsements.</p>
+  </section>
+
   <section class="cv-section" id="cv">
     <div class="cv-panel">
       <div class="cv-panel-bar">
@@ -128,6 +146,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="schedule-data.js"></script>
+<script src="profile-data.js"></script>
 <script src="script.js"></script>
 </body>
 </html>
