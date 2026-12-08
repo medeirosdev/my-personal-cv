@@ -20,13 +20,31 @@ Os compromissos fixos ficam no arquivo `schedule-data.js` (não no HTML). Edite 
 seguindo os comentários do próprio arquivo (dia, hora de início/fim em formato 24h, texto e cor), depois
 commit e push normalmente. A grade (segunda a domingo, 06h-00h) é montada automaticamente pelo `script.js`.
 
-## Como editar as abas do perfil (LinkedIn)
+## Como editar as abas do perfil
 
-O conteúdo das abas Experiência, Formação, Projetos, Publicações, Prêmios, Certificações, Voluntariado e
-Provas fica em `profile-data.js`, na lista `PROFILE_TABS`. Cada texto pode ser uma string simples ou
-`{ en: '...', pt: '...' }` para trocar com o botão de idioma. Datas no formato `'YYYY-MM'` (use
-`end: 'present'` para algo em andamento) — o site formata conforme o idioma. Os campos disponíveis estão
-documentados no topo do arquivo.
+O conteúdo das abas (Experiência, Artigos e Palestras, Projetos, Prêmios, Competências, Formação,
+Certificações, Voluntariado e Aprovações) fica em `profile-data.js`, na lista `PROFILE_TABS`. A fonte
+principal é o currículo (`cv.pdf`); o LinkedIn complementa o que o CV não traz.
+
+- Cada texto pode ser uma string simples ou `{ en: '...', pt: '...' }` para trocar com o botão de idioma.
+- Datas no formato `'YYYY-MM'` (use `end: 'present'` para algo em andamento). O que começa no futuro
+  ganha automaticamente o selo "Em breve".
+- Experiências aceitam `category` (filtros por área), `highlights` (números de destaque), `bullets`
+  (tópicos) e `media` (documentos/fotos que abrem num visualizador).
+- Os campos disponíveis estão documentados no topo do arquivo.
+
+### Anexando documentos e fotos
+
+Coloque as imagens em `media/docs/` (documentos) ou `media/photos/` (fotos), com uma versão `-thumb.jpg`
+menor para a miniatura, e referencie no item:
+
+```js
+media: [{ src: 'media/photos/evento.jpg', thumb: 'media/photos/evento-thumb.jpg', kind: 'image',
+          caption: { en: '...', pt: '...' } }]
+```
+
+**O repositório é público.** Antes de anexar um documento, cubra dados pessoais (RA, data de nascimento,
+número de passaporte, endereço) — publique uma imagem da página já com a tarja, nunca o PDF original.
 
 ## Configuração inicial do GitHub Pages (uma única vez)
 
