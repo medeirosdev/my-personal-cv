@@ -26,6 +26,11 @@
 //                Redact personal data (ID numbers, birth date, passport) before adding documents.
 //   roles        several positions at the same org: [ { title, start, end, text, bullets, highlights, tags, links, media } ]
 //                (when present, the item's title is the org name)
+//
+// Experiences page (experiences.html) — one square card per role, extra optional fields:
+//   cover        image path for the card/hero (item or role); defaults to the first photo, then document
+//   mark         short monogram shown when there's no image (item); defaults to an acronym/initials
+//   id           stable URL slug for the role's page (experiences.html#<id>); defaults to '<org>-<start>'
 
 (function () {
 const DOC = {
@@ -283,6 +288,7 @@ window.PROFILE_TABS = [
         },
         {
           title: { en: 'UNICAMP — Gleb Wataghin Institute of Physics (IFGW)', pt: 'UNICAMP — Instituto de Física Gleb Wataghin (IFGW)' },
+          mark: 'IFGW',
           category: 'research',
           location: 'Campinas, SP',
           roles: [{

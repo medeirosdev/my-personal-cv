@@ -46,6 +46,24 @@ media: [{ src: 'media/photos/evento.jpg', thumb: 'media/photos/evento-thumb.jpg'
 **O repositório é público.** Antes de anexar um documento, cubra dados pessoais (RA, data de nascimento,
 número de passaporte, endereço) — publique uma imagem da página já com a tarja, nunca o PDF original.
 
+## Página de Experiências (`experiences.html`)
+
+A aba **Experiências** do menu abre um mural com um card quadrado por cargo, do mais recente para o mais
+antigo, agrupado por ano. Clicar num card abre a página dedicada daquela experiência
+(`experiences.html#<id>`, dá para compartilhar o link), com texto, resultados, documentos/fotos em tamanho
+grande, habilidades, links e navegação para a experiência anterior/seguinte.
+
+Não há conteúdo duplicado: tudo vem da aba `experience` de `profile-data.js` (o mesmo dado da página
+inicial). Campos opcionais que só afetam esse mural:
+
+- `cover` (no item ou no cargo): foto de capa do card, ex. `cover: 'media/photos/sirius.jpg'`. Sem `cover`,
+  o card usa a primeira foto de `media`; se só houver documentos, mostra o documento inclinado; se não
+  houver nada, mostra a sigla da organização sobre a cor da área.
+- `mark` (no item): sigla exibida quando não há imagem (o padrão é calculado a partir do nome).
+- `id` (no cargo): endereço fixo da página dedicada. O padrão é `<organização>-<início>`, ex.
+  `cnpem-2026-02`; se você mudar o nome ou a data, o link antigo deixa de funcionar, então use `id` nos
+  links que já tiver compartilhado.
+
 ## Configuração inicial do GitHub Pages (uma única vez)
 
 No repositório, em **Settings → Pages → Build and deployment → Source**, selecione **GitHub Actions**.

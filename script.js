@@ -7,6 +7,31 @@
       nav_profile: 'Profile',
       nav_resume: 'Resume',
       nav_schedule: 'Schedule',
+      nav_experiences: 'Experiences',
+      nav_home: 'Home',
+      exp_doc_title: 'Experiences — Guilherme de Medeiros Ellena',
+      exp_description: 'Research, industry, open-source and leadership experience of Guilherme de Medeiros Ellena, with documents and photos.',
+      exp_eyebrow: 'Experience wall',
+      exp_heading: 'Experiences',
+      exp_lead: 'Research, industry, open source and leadership, newest first. Open a card for the full story, with documents and photos.',
+      exp_stat_roles: 'experiences',
+      exp_stat_orgs: 'organizations',
+      exp_stat_docs: 'documents & photos',
+      exp_back: 'All experiences',
+      exp_period: 'Period',
+      exp_duration: 'Duration',
+      exp_location: 'Location',
+      exp_area: 'Area',
+      exp_skills: 'Skills & tools',
+      exp_links: 'Links',
+      exp_gallery: 'Documents & photos',
+      exp_overview: 'Overview',
+      exp_about: 'About',
+      exp_other_roles: 'Also at this organization',
+      exp_newer: 'Newer',
+      exp_older: 'Older',
+      exp_media_count: (n) => `${n} ${n > 1 ? 'files' : 'file'}`,
+      exp_hint_html: 'Documents are shown with personal data (ID numbers, birth date) redacted. Full resume on the <a href="index.html">home page</a>.',
       profile_panel_title: 'Profile',
       profile_tabs_aria: 'Profile sections',
       profile_hint_html: 'Documents are shown with personal data (ID numbers, birth date) redacted. More on <a href="https://www.linkedin.com/in/guilhermeellena" target="_blank" rel="noopener">LinkedIn</a>.',
@@ -49,6 +74,31 @@
       nav_profile: 'Perfil',
       nav_resume: 'Currículo',
       nav_schedule: 'Agenda',
+      nav_experiences: 'Experiências',
+      nav_home: 'Início',
+      exp_doc_title: 'Experiências — Guilherme de Medeiros Ellena',
+      exp_description: 'Experiências em pesquisa, mercado, open source e liderança de Guilherme de Medeiros Ellena, com documentos e fotos.',
+      exp_eyebrow: 'Mural de experiências',
+      exp_heading: 'Experiências',
+      exp_lead: 'Pesquisa, mercado, open source e liderança, das mais recentes para as mais antigas. Abra um card para ver a história completa, com documentos e fotos.',
+      exp_stat_roles: 'experiências',
+      exp_stat_orgs: 'organizações',
+      exp_stat_docs: 'documentos e fotos',
+      exp_back: 'Todas as experiências',
+      exp_period: 'Período',
+      exp_duration: 'Duração',
+      exp_location: 'Local',
+      exp_area: 'Área',
+      exp_skills: 'Habilidades e ferramentas',
+      exp_links: 'Links',
+      exp_gallery: 'Documentos e fotos',
+      exp_overview: 'Visão geral',
+      exp_about: 'Sobre',
+      exp_other_roles: 'Também nesta organização',
+      exp_newer: 'Mais recente',
+      exp_older: 'Mais antiga',
+      exp_media_count: (n) => `${n} ${n > 1 ? 'arquivos' : 'arquivo'}`,
+      exp_hint_html: 'Os documentos aparecem com dados pessoais (RA, data de nascimento) ocultados. Currículo completo na <a href="index.html">página inicial</a>.',
       profile_panel_title: 'Perfil',
       profile_tabs_aria: 'Seções do perfil',
       profile_hint_html: 'Os documentos aparecem com dados pessoais (RA, data de nascimento) ocultados. Mais no <a href="https://www.linkedin.com/in/guilhermeellena" target="_blank" rel="noopener">LinkedIn</a>.',
@@ -101,10 +151,12 @@
   function applyLanguage(lang) {
     const t = translations[lang] || translations.en;
 
+    // Pages other than the home page name their own title/description keys (<body data-i18n-page="exp">).
+    const page = document.body.dataset.i18nPage;
     document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
-    document.title = t.title;
+    document.title = (page && t[page + '_doc_title']) || t.title;
     const metaDesc = document.querySelector('meta[name="description"]');
-    if (metaDesc) metaDesc.setAttribute('content', t.description);
+    if (metaDesc) metaDesc.setAttribute('content', (page && t[page + '_description']) || t.description);
 
     document.querySelectorAll('[data-i18n]').forEach((el) => {
       const key = el.getAttribute('data-i18n');
@@ -139,9 +191,11 @@
     const dateEl = document.getElementById('last-updated');
     if (dateEl) dateEl.textContent = formatDate(lastUpdatedISO, lang) || t.fallback_date;
 
+    if (window.CVKit) window.CVKit.setLanguage(lang, t);
     if (typeof window.renderSchedule === 'function') window.renderSchedule(t.schedule_days, t.margin_line, t.schedule_empty, t.margin_short);
     if (typeof window.renderUpcoming === 'function') window.renderUpcoming(lang, t.upcoming_title);
     if (typeof window.renderProfile === 'function') window.renderProfile(lang, t);
+    if (typeof window.renderExperiences === 'function') window.renderExperiences(lang, t);
 
     try { localStorage.setItem('cv-lang', lang); } catch (e) { /* storage unavailable */ }
   }
@@ -457,23 +511,12 @@
   };
 })();
 
-// ---------- Profile tabs (content from profile-data.js) ----------
-(function () {
-  const tabsEl = document.getElementById('profile-tabs');
-  const bodyEl = document.getElementById('profile-body');
-  if (!tabsEl || !bodyEl) return;
-
-  const tabs = Array.isArray(window.PROFILE_TABS) ? window.PROFILE_TABS : [];
-  if (!tabs.length) return;
-
+// ---------- Shared helpers + media viewer (profile tabs and experiences.html) ----------
+window.CVKit = (function () {
   let lang = 'en';
   let t = {};
-  let activeId = tabs[0].id;
-  const activeFilter = {}; // tabId -> category id or 'all'
-  try {
-    const stored = localStorage.getItem('cv-profile-tab');
-    if (stored && tabs.some((tab) => tab.id === stored)) activeId = stored;
-  } catch (e) { /* storage unavailable */ }
+  let applied = false;
+  const now = new Date();
 
   // A text field is either a plain string or { en, pt }.
   function tr(v) {
@@ -507,11 +550,36 @@
     return a === b ? a : `${a} – ${b}`;
   }
 
-  const now = new Date();
   function isFuture(s) {
     if (!s) return false;
     const { date } = parseDate(s);
     return !isNaN(date.getTime()) && date > now;
+  }
+
+  // Length of a 'YYYY-MM' range, counting both ends ("1 yr 3 mos" / "1 ano e 3 meses").
+  // Empty when the dates are too coarse, the range has no end, or it hasn't started.
+  function fmtDuration(start, end) {
+    if (!start || !end || isFuture(start)) return '';
+    const a = parseDate(start);
+    if (a.parts.length < 2) return '';
+    let endY;
+    let endM;
+    if (end === 'present') {
+      endY = now.getFullYear();
+      endM = now.getMonth() + 1;
+    } else {
+      const b = parseDate(end);
+      if (b.parts.length < 2) return '';
+      [endY, endM] = b.parts;
+    }
+    const months = (endY - a.parts[0]) * 12 + (endM - a.parts[1]) + 1;
+    if (months < 1) return '';
+    const y = Math.floor(months / 12);
+    const m = months % 12;
+    const pt = lang === 'pt';
+    const ys = y ? (pt ? `${y} ${y > 1 ? 'anos' : 'ano'}` : `${y} ${y > 1 ? 'yrs' : 'yr'}`) : '';
+    const ms = m ? (pt ? `${m} ${m > 1 ? 'meses' : 'mês'}` : `${m} ${m > 1 ? 'mos' : 'mo'}`) : '';
+    return [ys, ms].filter(Boolean).join(pt ? ' e ' : ' ');
   }
 
   function el(tag, cls, text) {
@@ -528,9 +596,12 @@
     return ul;
   }
 
+  function safeLinks(links) {
+    return Array.isArray(links) ? links.filter((l) => l && /^https?:\/\//.test(l.url || '')) : [];
+  }
+
   function linksNode(links) {
-    if (!Array.isArray(links)) return null;
-    const safe = links.filter((l) => l && /^https?:\/\//.test(l.url || ''));
+    const safe = safeLinks(links);
     if (!safe.length) return null;
     const wrap = el('div', 'pf-links');
     safe.forEach((l) => {
@@ -543,26 +614,134 @@
     return wrap;
   }
 
+  function kindLabel(m) {
+    return m.kind === 'image' ? (t.media_image || 'Photo') : (t.media_document || 'Document');
+  }
+
+  // Thumbnail button that opens `media[i]` in the viewer. `large` adds a caption below the image.
+  function thumbNode(media, i, large) {
+    const m = media[i];
+    const btn = el('button', large ? 'pf-thumb xp-shot' : 'pf-thumb');
+    btn.type = 'button';
+    btn.setAttribute('aria-label', `${t.viewer_open_label || 'Open'}: ${tr(m.caption)}`);
+    if (!large) btn.title = tr(m.caption);
+    const img = el('img');
+    img.src = m.thumb || m.src;
+    img.alt = '';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    btn.appendChild(img);
+    btn.appendChild(el('span', 'pf-thumb-kind', kindLabel(m)));
+    if (large && m.caption) btn.appendChild(el('span', 'xp-shot-caption', tr(m.caption)));
+    btn.addEventListener('click', () => openViewer(media, i));
+    return btn;
+  }
+
   function mediaNode(media) {
     if (!Array.isArray(media) || !media.length) return null;
     const wrap = el('div', 'pf-media');
-    media.forEach((m, i) => {
-      const btn = el('button', 'pf-thumb');
-      btn.type = 'button';
-      btn.setAttribute('aria-label', `${t.viewer_open_label || 'Open'}: ${tr(m.caption)}`);
-      btn.title = tr(m.caption);
-      const img = el('img');
-      img.src = m.thumb || m.src;
-      img.alt = '';
-      img.loading = 'lazy';
-      img.decoding = 'async';
-      btn.appendChild(img);
-      btn.appendChild(el('span', 'pf-thumb-kind', m.kind === 'image' ? (t.media_image || 'Photo') : (t.media_document || 'Document')));
-      btn.addEventListener('click', () => openViewer(media, i));
-      wrap.appendChild(btn);
-    });
+    media.forEach((m, i) => wrap.appendChild(thumbNode(media, i, false)));
     return wrap;
   }
+
+  // ---------- Media viewer (documents / photos) ----------
+  const viewer = document.getElementById('media-viewer');
+  const vImg = document.getElementById('mv-img');
+  const vCaption = document.getElementById('mv-caption');
+  const vCount = document.getElementById('mv-count');
+  const vOpen = document.getElementById('mv-open');
+  const vPrev = document.getElementById('mv-prev');
+  const vNext = document.getElementById('mv-next');
+  const vClose = document.getElementById('mv-close');
+  let vList = [];
+  let vIndex = 0;
+
+  function showMedia() {
+    const m = vList[vIndex];
+    if (!m) return;
+    vImg.src = m.src;
+    vImg.alt = tr(m.caption);
+    vCaption.textContent = tr(m.caption);
+    vOpen.href = m.src;
+    vCount.textContent = vList.length > 1 ? `${vIndex + 1} / ${vList.length}` : '';
+    vPrev.hidden = vNext.hidden = vList.length < 2;
+  }
+
+  function step(d) {
+    if (vList.length < 2) return;
+    vIndex = (vIndex + d + vList.length) % vList.length;
+    showMedia();
+  }
+
+  function openViewer(list, index) {
+    if (!viewer || typeof viewer.showModal !== 'function') {
+      window.open(list[index].src, '_blank', 'noopener');
+      return;
+    }
+    vList = list;
+    vIndex = index;
+    showMedia();
+    viewer.showModal();
+  }
+
+  if (viewer) {
+    vPrev.addEventListener('click', () => step(-1));
+    vNext.addEventListener('click', () => step(1));
+    vClose.addEventListener('click', () => viewer.close());
+    viewer.addEventListener('click', (e) => { if (e.target === viewer) viewer.close(); });
+    viewer.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+    });
+    viewer.addEventListener('close', () => { vImg.removeAttribute('src'); });
+  }
+
+  function translateViewer() {
+    if (!viewer) return;
+    viewer.setAttribute('aria-label', t.viewer_aria || 'Document viewer');
+    vOpen.textContent = `${t.viewer_full || 'Open full size'} ↗`;
+    vClose.setAttribute('aria-label', t.viewer_close || 'Close');
+    vPrev.setAttribute('aria-label', t.viewer_prev || 'Previous');
+    vNext.setAttribute('aria-label', t.viewer_next || 'Next');
+  }
+
+  function setLanguage(newLang, translations) {
+    lang = newLang === 'pt' ? 'pt' : 'en';
+    t = translations || {};
+    applied = true;
+    translateViewer();
+    if (viewer && viewer.open) showMedia();
+  }
+
+  return {
+    setLanguage,
+    get lang() { return lang; },
+    get t() { return t; },
+    get applied() { return applied; },
+    get viewerOpen() { return !!(viewer && viewer.open); },
+    tr, parseDate, fmtDate, fmtRange, fmtDuration, isFuture,
+    el, listNode, safeLinks, linksNode, thumbNode, mediaNode, openViewer,
+  };
+})();
+
+// ---------- Profile tabs (content from profile-data.js) ----------
+(function () {
+  const tabsEl = document.getElementById('profile-tabs');
+  const bodyEl = document.getElementById('profile-body');
+  if (!tabsEl || !bodyEl) return;
+
+  const tabs = Array.isArray(window.PROFILE_TABS) ? window.PROFILE_TABS : [];
+  if (!tabs.length) return;
+
+  const { tr, fmtDate, fmtRange, isFuture, el, listNode, linksNode, mediaNode } = window.CVKit;
+
+  let t = {};
+  let activeId = tabs[0].id;
+  const activeFilter = {}; // tabId -> category id or 'all'
+  try {
+    const stored = localStorage.getItem('cv-profile-tab');
+    if (stored && tabs.some((tab) => tab.id === stored)) activeId = stored;
+  } catch (e) { /* storage unavailable */ }
 
   // Shared body: highlights, badge, text, bullets, tags, links, media.
   function appendDetails(node, src) {
@@ -736,74 +915,10 @@
     select(tabs[next].id, true);
   });
 
-  // ---------- Media viewer (documents / photos) ----------
-  const viewer = document.getElementById('media-viewer');
-  const vImg = document.getElementById('mv-img');
-  const vCaption = document.getElementById('mv-caption');
-  const vCount = document.getElementById('mv-count');
-  const vOpen = document.getElementById('mv-open');
-  const vPrev = document.getElementById('mv-prev');
-  const vNext = document.getElementById('mv-next');
-  const vClose = document.getElementById('mv-close');
-  let vList = [];
-  let vIndex = 0;
-
-  function showMedia() {
-    const m = vList[vIndex];
-    if (!m) return;
-    vImg.src = m.src;
-    vImg.alt = tr(m.caption);
-    vCaption.textContent = tr(m.caption);
-    vOpen.href = m.src;
-    vCount.textContent = vList.length > 1 ? `${vIndex + 1} / ${vList.length}` : '';
-    vPrev.hidden = vNext.hidden = vList.length < 2;
-  }
-
-  function step(d) {
-    if (vList.length < 2) return;
-    vIndex = (vIndex + d + vList.length) % vList.length;
-    showMedia();
-  }
-
-  function openViewer(list, index) {
-    if (!viewer || typeof viewer.showModal !== 'function') {
-      window.open(list[index].src, '_blank', 'noopener');
-      return;
-    }
-    vList = list;
-    vIndex = index;
-    showMedia();
-    viewer.showModal();
-  }
-
-  if (viewer) {
-    vPrev.addEventListener('click', () => step(-1));
-    vNext.addEventListener('click', () => step(1));
-    vClose.addEventListener('click', () => viewer.close());
-    viewer.addEventListener('click', (e) => { if (e.target === viewer) viewer.close(); });
-    viewer.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
-    });
-    viewer.addEventListener('close', () => { vImg.removeAttribute('src'); });
-  }
-
-  function translateViewer() {
-    if (!viewer) return;
-    viewer.setAttribute('aria-label', t.viewer_aria || 'Document viewer');
-    vOpen.textContent = `${t.viewer_full || 'Open full size'} ↗`;
-    vClose.setAttribute('aria-label', t.viewer_close || 'Close');
-    vPrev.setAttribute('aria-label', t.viewer_prev || 'Previous');
-    vNext.setAttribute('aria-label', t.viewer_next || 'Next');
-  }
-
   window.renderProfile = function (newLang, translations) {
-    lang = newLang === 'pt' ? 'pt' : 'en';
     t = translations || {};
-    translateViewer();
     renderTabs();
     renderBody();
-    if (viewer && viewer.open) showMedia();
   };
 })();
 
