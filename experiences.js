@@ -8,7 +8,7 @@
   if (!tab) return;
 
   const K = window.CVKit;
-  const { tr, el, listNode, linksNode, thumbNode, fmtRange, fmtDuration, isFuture } = K;
+  const { tr, el, listNode, linksNode, thumbNode, fmtRange, fmtDuration, isFuture, catsOf, inCategory } = K;
   const categories = tab.categories || [];
   let t = {};
   let filter = 'all';
@@ -59,8 +59,12 @@
     return doc ? { src: doc.thumb || doc.src, photo: false } : null;
   }
 
+  // All areas of an entry; the first one sets the card's color.
+  function catsOfEntry(e) {
+    return catsOf(e.item, categories);
+  }
   function catOf(e) {
-    return categories.find((c) => c.id === e.item.category) || null;
+    return catsOfEntry(e)[0] || null;
   }
 
   function roleTitle(e) {
@@ -101,7 +105,7 @@
     a.appendChild(artNode(e, 'xp-card-art'));
 
     const top = el('div', 'xp-card-top');
-    if (cat) top.appendChild(el('span', `pf-cat cat-${cat.id}`, tr(cat.label)));
+    catsOfEntry(e).forEach((c) => top.appendChild(el('span', `pf-cat cat-${c.id}`, tr(c.label))));
     const status = statusNode(e);
     if (status) top.appendChild(status);
     a.appendChild(top);
@@ -123,7 +127,7 @@
     bar.setAttribute('role', 'group');
     bar.setAttribute('aria-label', t.filter_aria || 'Filter');
     [{ id: 'all', label: t.filter_all || 'All' }].concat(categories).forEach((c) => {
-      const n = c.id === 'all' ? entries.length : entries.filter((e) => e.item.category === c.id).length;
+      const n = c.id === 'all' ? entries.length : entries.filter((e) => inCategory(e.item, c.id)).length;
       if (!n) return;
       const chip = el('button', `pf-chip${c.id !== 'all' ? ` cat-${c.id}` : ''}`);
       chip.type = 'button';
@@ -170,7 +174,7 @@
 
     const grid = el('div', 'xp-grid');
     let year = null;
-    entries.filter((e) => filter === 'all' || e.item.category === filter).forEach((e) => {
+    entries.filter((e) => inCategory(e.item, filter)).forEach((e) => {
       const y = String(e.role.start || '').slice(0, 4);
       if (y && y !== year) {
         year = y;
@@ -202,10 +206,11 @@
       dl.appendChild(el('dt', null, k));
       dl.appendChild(el('dd', null, v));
     });
-    if (cat) {
+    const cats = catsOfEntry(e);
+    if (cats.length) {
       dl.appendChild(el('dt', null, t.exp_area || 'Area'));
-      const dd = el('dd');
-      dd.appendChild(el('span', `pf-cat cat-${cat.id}`, tr(cat.label)));
+      const dd = el('dd', 'xp-areas');
+      cats.forEach((c) => dd.appendChild(el('span', `pf-cat cat-${c.id}`, tr(c.label))));
       dl.appendChild(dd);
     }
     return dl;
@@ -236,7 +241,7 @@
     hero.appendChild(artNode(e, 'xp-hero-art'));
     const inner = el('div', 'xp-hero-inner');
     const kicker = el('div', 'xp-kicker');
-    if (cat) kicker.appendChild(el('span', `pf-cat cat-${cat.id}`, tr(cat.label)));
+    catsOfEntry(e).forEach((c) => kicker.appendChild(el('span', `pf-cat cat-${c.id}`, tr(c.label))));
     const status = statusNode(e);
     if (status) kicker.appendChild(status);
     if (role.badge) kicker.appendChild(el('span', 'pf-pill', tr(role.badge)));

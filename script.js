@@ -10,10 +10,10 @@
       nav_experiences: 'Experiences',
       nav_home: 'Home',
       exp_doc_title: 'Experiences — Guilherme de Medeiros Ellena',
-      exp_description: 'Research, industry, open-source and leadership experience of Guilherme de Medeiros Ellena, with documents and photos.',
+      exp_description: 'Research, industry, open-source, extracurricular, service and leadership experience of Guilherme de Medeiros Ellena, with documents and photos.',
       exp_eyebrow: 'Experience wall',
       exp_heading: 'Experiences',
-      exp_lead: 'Research, industry, open source and leadership, newest first. Open a card for the full story, with documents and photos.',
+      exp_lead: 'Research, industry, open source, extracurricular activities, service and leadership, newest first. Open a card for the full story, with documents and photos.',
       exp_stat_roles: 'experiences',
       exp_stat_orgs: 'organizations',
       exp_stat_docs: 'documents & photos',
@@ -77,10 +77,10 @@
       nav_experiences: 'Experiências',
       nav_home: 'Início',
       exp_doc_title: 'Experiências — Guilherme de Medeiros Ellena',
-      exp_description: 'Experiências em pesquisa, mercado, open source e liderança de Guilherme de Medeiros Ellena, com documentos e fotos.',
+      exp_description: 'Experiências em pesquisa, mercado, open source, atividades extracurriculares, serviço e liderança de Guilherme de Medeiros Ellena, com documentos e fotos.',
       exp_eyebrow: 'Mural de experiências',
       exp_heading: 'Experiências',
-      exp_lead: 'Pesquisa, mercado, open source e liderança, das mais recentes para as mais antigas. Abra um card para ver a história completa, com documentos e fotos.',
+      exp_lead: 'Pesquisa, mercado, open source, atividades extracurriculares, serviço e liderança, das mais recentes para as mais antigas. Abra um card para ver a história completa, com documentos e fotos.',
       exp_stat_roles: 'experiências',
       exp_stat_orgs: 'organizações',
       exp_stat_docs: 'documentos e fotos',
@@ -546,6 +546,13 @@ window.CVKit = (function () {
     if (!start) return '';
     const a = fmtDate(start);
     if (!end) return a;
+    // Same month, day precision: "Nov 16–18, 2026" / "16–18 de nov. de 2026"
+    const ps = parseDate(start).parts;
+    const pe = end === 'present' ? [] : parseDate(end).parts;
+    if (ps.length === 3 && pe.length === 3 && ps[0] === pe[0] && ps[1] === pe[1] && ps[2] !== pe[2]) {
+      const month = parseDate(start).date.toLocaleDateString(lang === 'pt' ? 'pt-BR' : 'en-US', { month: 'short' });
+      return lang === 'pt' ? `${ps[2]}–${pe[2]} de ${month} de ${ps[0]}` : `${month} ${ps[2]}–${pe[2]}, ${ps[0]}`;
+    }
     const b = end === 'present' ? (t.present || 'Present') : fmtDate(end);
     return a === b ? a : `${a} – ${b}`;
   }
@@ -556,12 +563,21 @@ window.CVKit = (function () {
     return !isNaN(date.getTime()) && date > now;
   }
 
-  // Length of a 'YYYY-MM' range, counting both ends ("1 yr 3 mos" / "1 ano e 3 meses").
+  // Length of a range, counting both ends: "3 days" for day-precision dates, else "1 yr 3 mos" / "1 ano e 3 meses".
   // Empty when the dates are too coarse, the range has no end, or it hasn't started.
   function fmtDuration(start, end) {
     if (!start || !end || isFuture(start)) return '';
     const a = parseDate(start);
     if (a.parts.length < 2) return '';
+    const pt = lang === 'pt';
+    if (a.parts.length === 3 && end !== 'present') {
+      const b = parseDate(end);
+      if (b.parts.length === 3) {
+        const days = Math.round((b.date - a.date) / 86400000) + 1;
+        if (days < 1) return '';
+        return pt ? `${days} ${days > 1 ? 'dias' : 'dia'}` : `${days} ${days > 1 ? 'days' : 'day'}`;
+      }
+    }
     let endY;
     let endM;
     if (end === 'present') {
@@ -576,10 +592,18 @@ window.CVKit = (function () {
     if (months < 1) return '';
     const y = Math.floor(months / 12);
     const m = months % 12;
-    const pt = lang === 'pt';
     const ys = y ? (pt ? `${y} ${y > 1 ? 'anos' : 'ano'}` : `${y} ${y > 1 ? 'yrs' : 'yr'}`) : '';
     const ms = m ? (pt ? `${m} ${m > 1 ? 'meses' : 'mês'}` : `${m} ${m > 1 ? 'mos' : 'mo'}`) : '';
     return [ys, ms].filter(Boolean).join(pt ? ' e ' : ' ');
+  }
+
+  // `category` is one id or a list of ids; returns the matching category objects, in the tab's order.
+  function catsOf(item, categories) {
+    const ids = [].concat(item.category || []);
+    return (categories || []).filter((c) => ids.includes(c.id));
+  }
+  function inCategory(item, id) {
+    return id === 'all' || [].concat(item.category || []).includes(id);
   }
 
   function el(tag, cls, text) {
@@ -621,7 +645,7 @@ window.CVKit = (function () {
   // Thumbnail button that opens `media[i]` in the viewer. `large` adds a caption below the image.
   function thumbNode(media, i, large) {
     const m = media[i];
-    const btn = el('button', large ? 'pf-thumb xp-shot' : 'pf-thumb');
+    const btn = el('button', (large ? 'pf-thumb xp-shot' : 'pf-thumb') + (m.kind === 'image' ? ' is-image' : ''));
     btn.type = 'button';
     btn.setAttribute('aria-label', `${t.viewer_open_label || 'Open'}: ${tr(m.caption)}`);
     if (!large) btn.title = tr(m.caption);
@@ -719,7 +743,7 @@ window.CVKit = (function () {
     get t() { return t; },
     get applied() { return applied; },
     get viewerOpen() { return !!(viewer && viewer.open); },
-    tr, parseDate, fmtDate, fmtRange, fmtDuration, isFuture,
+    tr, parseDate, fmtDate, fmtRange, fmtDuration, isFuture, catsOf, inCategory,
     el, listNode, safeLinks, linksNode, thumbNode, mediaNode, openViewer,
   };
 })();
@@ -733,7 +757,7 @@ window.CVKit = (function () {
   const tabs = Array.isArray(window.PROFILE_TABS) ? window.PROFILE_TABS : [];
   if (!tabs.length) return;
 
-  const { tr, fmtDate, fmtRange, isFuture, el, listNode, linksNode, mediaNode } = window.CVKit;
+  const { tr, fmtDate, fmtRange, isFuture, el, listNode, linksNode, mediaNode, catsOf, inCategory } = window.CVKit;
 
   let t = {};
   let activeId = tabs[0].id;
@@ -770,7 +794,7 @@ window.CVKit = (function () {
 
   function itemNode(item, categories) {
     const card = el('article', 'pf-item');
-    if (item.category) card.dataset.category = item.category;
+    if (item.category) card.dataset.category = [].concat(item.category).join(' ');
 
     const head = el('div', 'pf-head');
     const titles = el('div', 'pf-titles');
@@ -782,8 +806,7 @@ window.CVKit = (function () {
     card.appendChild(head);
 
     const metaParts = [];
-    const cat = categories && item.category ? categories.find((c) => c.id === item.category) : null;
-    if (cat) metaParts.push(el('span', `pf-cat cat-${cat.id}`, tr(cat.label)));
+    catsOf(item, categories).forEach((cat) => metaParts.push(el('span', `pf-cat cat-${cat.id}`, tr(cat.label))));
     if (item.location) metaParts.push(el('span', null, tr(item.location)));
     if (item.score) metaParts.push(el('span', null, `${t.score || 'Score'}: ${tr(item.score)}`));
     if (item.credential) metaParts.push(el('span', 'pf-credential', `${t.credential || 'Credential ID'}: ${item.credential}`));
@@ -850,7 +873,7 @@ window.CVKit = (function () {
     bar.setAttribute('role', 'group');
     bar.setAttribute('aria-label', t.filter_aria || 'Filter');
     [{ id: 'all', label: t.filter_all || 'All' }].concat(cats).forEach((c) => {
-      const n = c.id === 'all' ? items.length : items.filter((it) => it.category === c.id).length;
+      const n = c.id === 'all' ? items.length : items.filter((it) => inCategory(it, c.id)).length;
       if (!n) return;
       const chip = el('button', `pf-chip${c.id !== 'all' ? ` cat-${c.id}` : ''}`);
       chip.type = 'button';
@@ -875,7 +898,7 @@ window.CVKit = (function () {
     const filters = filtersNode(tab);
     if (filters) frag.appendChild(filters);
     (tab.groups || []).forEach((group) => {
-      const items = (group.items || []).filter((it) => filter === 'all' || it.category === filter);
+      const items = (group.items || []).filter((it) => inCategory(it, filter));
       if (!items.length) return;
       const section = el('div', 'pf-group');
       if (group.heading) section.appendChild(el('h3', 'pf-group-heading', tr(group.heading)));

@@ -4,11 +4,11 @@
 // Any text field can be a plain string (same in both languages) or { en: '...', pt: '...' }.
 //
 // Tab:   { id, label, categories?: [ { id, label } ], groups: [ { heading?, layout: 'list' | 'grid', items } ] }
-//        `categories` turns on filter chips; each item then needs a matching `category`.
+//        `categories` turns on filter chips; each item then needs a matching `category` (one id or a list).
 // Item fields (all optional except title):
 //   title        main line
 //   org          organization / issuer
-//   category     filter id (see the tab's `categories`)
+//   category     filter id (see the tab's `categories`), or a list of ids when it fits several: ['service', 'extracurricular']
 //   start, end   'YYYY-MM' (or 'YYYY-MM-DD' / 'YYYY'); end: 'present' for ongoing.
 //                Anything starting in the future automatically gets an "Upcoming" pill.
 //   date         single date, same formats as start
@@ -50,6 +50,18 @@ const DOC = {
     src: 'media/docs/incbac-unigou-2027-acceptance.jpg', thumb: 'media/docs/incbac-unigou-2027-acceptance-thumb.jpg', kind: 'document',
     caption: { en: 'INCBAC — letter of acceptance, UNIGOU Exchange 2027 (birth date redacted)', pt: 'INCBAC — carta de aceite, UNIGOU Exchange 2027 (data de nascimento ocultada)' },
   },
+  wvc: {
+    src: 'media/docs/wvc-2026-certificate.jpg', thumb: 'media/docs/wvc-2026-certificate-thumb.jpg', kind: 'document',
+    caption: { en: 'WVC 2026 — certificate of appreciation, Student Support Team (Unicamp, Nov 2026)', pt: 'WVC 2026 — certificado de agradecimento, Equipe de Apoio Estudantil (Unicamp, nov. 2026)' },
+  },
+  proteomics: {
+    src: 'media/docs/proteomics-workshop-2026-certificate.jpg', thumb: 'media/docs/proteomics-workshop-2026-certificate-thumb.jpg', kind: 'document',
+    caption: { en: 'XV Proteomics Workshop — participation certificate (CNPEM, Nov 2026)', pt: 'XV Workshop de Proteômica — certificado de participação (CNPEM, nov. 2026)' },
+  },
+  intronanotox: {
+    src: 'media/docs/intronanotox-2026-certificate.jpg', thumb: 'media/docs/intronanotox-2026-certificate-thumb.jpg', kind: 'document',
+    caption: { en: 'IX Introductory Course on Nanotechnology & Nanotoxicology — participation certificate (LNNano/CNPEM, Oct 2026)', pt: 'IX Curso de Introdução — Nanotecnologia e Nanotoxicologia — certificado de participação (LNNano/CNPEM, out. 2026)' },
+  },
   uwb: {
     src: 'media/docs/uwb-pilsen-2027-confirmation.jpg', thumb: 'media/docs/uwb-pilsen-2027-confirmation-thumb.jpg', kind: 'document',
     caption: { en: 'University of West Bohemia — confirmation of placement, Department of Mathematics (birth date redacted)', pt: 'University of West Bohemia — confirmação de vaga, Departamento de Matemática (data de nascimento ocultada)' },
@@ -72,7 +84,9 @@ window.PROFILE_TABS = [
       { id: 'research', label: { en: 'Research', pt: 'Pesquisa' } },
       { id: 'industry', label: { en: 'Industry', pt: 'Mercado' } },
       { id: 'opensource', label: { en: 'Open source', pt: 'Open source' } },
-      { id: 'leadership', label: { en: 'Leadership & service', pt: 'Liderança e serviço' } },
+      { id: 'extracurricular', label: { en: 'Extracurricular', pt: 'Extracurricular' } },
+      { id: 'service', label: { en: 'Service', pt: 'Serviço' } },
+      { id: 'leadership', label: { en: 'Leadership', pt: 'Liderança' } },
     ],
     groups: [{
       layout: 'list',
@@ -314,7 +328,7 @@ window.PROFILE_TABS = [
         {
           title: { en: 'IEEE International Conference on Image Processing (ICIP 2026)', pt: 'IEEE International Conference on Image Processing (ICIP 2026)' },
           org: 'IEEE Signal Processing Society',
-          category: 'leadership',
+          category: 'service',
           roles: [{
             title: { en: 'Reviewer — workshop track', pt: 'Revisor — trilha de workshops' },
             start: '2026-09',
@@ -326,9 +340,27 @@ window.PROFILE_TABS = [
           }],
         },
         {
+          title: { en: 'WVC 2026 — XXI Workshop on Computer Vision', pt: 'WVC 2026 — XXI Workshop de Visão Computacional' },
+          org: 'UNICAMP · IMECC',
+          mark: 'WVC',
+          category: 'service',
+          location: 'Campinas, SP',
+          roles: [{
+            title: { en: 'Student Support Team', pt: 'Equipe de Apoio Estudantil' },
+            id: 'wvc-2026',
+            start: '2026-11-16', end: '2026-11-18',
+            text: {
+              en: 'Member of the Student Support Team at the XXI Workshop on Computer Vision (WVC 2026), held November 16–18, 2026 at Unicamp, chaired by Prof. Dr. João Batista Florindo. Received a certificate of appreciation for the support provided.',
+              pt: 'Membro da Equipe de Apoio Estudantil do XXI Workshop de Visão Computacional (WVC 2026), realizado de 16 a 18 de novembro de 2026 na Unicamp, sob coordenação do Prof. Dr. João Batista Florindo. Recebeu certificado de agradecimento pelo apoio prestado.',
+            },
+            tags: [L.cv, { en: 'Event support', pt: 'Apoio a eventos' }],
+            media: [DOC.wvc],
+          }],
+        },
+        {
           title: { en: 'Phoenix Robotics Team — UNICAMP', pt: 'Equipe Phoenix de Robótica — UNICAMP' },
           org: { en: 'Department of Computing', pt: 'Departamento de Computação' },
-          category: 'leadership',
+          category: 'extracurricular',
           location: 'Campinas, SP',
           text: {
             en: 'Interdisciplinary extracurricular group building robots for a range of competitions. Founded in 2000, with 27 titles and 14 active projects.',
@@ -355,7 +387,7 @@ window.PROFILE_TABS = [
         },
         {
           title: { en: 'SEMAP — Applied Mathematics Week, UNICAMP', pt: 'SEMAP — Semana da Matemática Aplicada, UNICAMP' },
-          category: 'leadership',
+          category: 'extracurricular',
           location: 'Campinas, SP',
           roles: [{
             title: { en: 'Organizing Committee', pt: 'Comissão Organizadora' },
@@ -369,7 +401,7 @@ window.PROFILE_TABS = [
         },
         {
           title: 'Google',
-          category: 'leadership',
+          category: ['extracurricular', 'service'],
           roles: [{ title: 'Google Student Ambassador', start: '2026-08', end: 'present' }],
         },
         {
@@ -738,10 +770,10 @@ window.PROFILE_TABS = [
         heading: { en: 'Specialized training', pt: 'Treinamentos especializados' },
         layout: 'grid',
         items: [
-          { title: { en: 'XV Proteomics Workshop', pt: 'XV Workshop de Proteômica' }, org: 'CNPEM', date: '2026-11', text: { en: 'In-person, Nov 10–12: proteomics and mass spectrometry with hands-on activities alongside national and international groups.', pt: 'Presencial, 10 a 12/11: proteômica e espectrometria de massas com atividades práticas junto a grupos nacionais e internacionais.' } },
+          { title: { en: 'XV Proteomics Workshop', pt: 'XV Workshop de Proteômica' }, org: 'CNPEM', date: '2026-11', text: { en: 'In-person, Nov 10–12: proteomics and mass spectrometry with hands-on activities alongside national and international groups.', pt: 'Presencial, 10 a 12/11: proteômica e espectrometria de massas com atividades práticas junto a grupos nacionais e internacionais.' }, media: [DOC.proteomics] },
           { title: { en: 'NB4 — Biosafety Level 4 (high containment)', pt: 'NB4 — Nível de Biossegurança 4 (alta contenção)' }, org: 'CNPEM', date: '2026' },
           { title: { en: 'LN2 — Liquid nitrogen handling', pt: 'LN2 — Manuseio de nitrogênio líquido' }, org: 'CNPEM', date: '2026' },
-          { title: { en: 'IX Intronanotox — Nanotechnology & Nanotoxicology', pt: 'IX Intronanotox — Nanotecnologia e Nanotoxicologia' }, org: 'LNNano — CNPEM', date: '2026' },
+          { title: { en: 'IX Intronanotox — Nanotechnology & Nanotoxicology', pt: 'IX Intronanotox — Nanotecnologia e Nanotoxicologia' }, org: 'LNNano — CNPEM', date: '2026-10', text: { en: 'In-person, Oct 14–15: introductory course on nanotechnology and nanotoxicology at the Brazilian Nanotechnology National Laboratory.', pt: 'Presencial, 14 e 15/10: curso de introdução à nanotecnologia e à nanotoxicologia no Laboratório Nacional de Nanotecnologia.' }, media: [DOC.intronanotox] },
         ],
       },
       {
